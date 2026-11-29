@@ -14,8 +14,7 @@ import {
 } from '@/config/relay_config';
 import { getRelayApi } from '@/lib/relay/client';
 import type { RelayCurrency } from '@/lib/relay/types';
-import { isNttToken } from '@/lib/ntt/registry';
-import { ICON_SIZES_PX, NTT_TOKEN_BADGE } from '@/config/ui_config';
+import { ICON_SIZES_PX } from '@/config/ui_config';
 import { TokenIcon } from './token-icon';
 import { useTokenBalance } from '@/hooks/use-token-balance';
 
@@ -27,12 +26,6 @@ interface TokenSelectorProps {
   // Locked while the other side's NTT token dictates this one.
   locked?: boolean;
 }
-
-const NttBadge = () => (
-  <span className="shrink-0 px-1.5 py-px rounded border border-primary/40 text-primary text-[9px] font-semibold tracking-wider">
-    {NTT_TOKEN_BADGE}
-  </span>
-);
 
 const TokenRow = ({
   token,
@@ -57,10 +50,7 @@ const TokenRow = ({
       <div className="flex items-center gap-3 min-w-0">
         <TokenIcon symbol={token.symbol} logoURI={token.logoURI} size={ICON_SIZES_PX.dropdownToken} />
         <div className="flex flex-col min-w-0">
-          <span className="flex items-center gap-1.5 min-w-0">
-            <span className="font-medium leading-tight truncate">{token.symbol}</span>
-            {isNttToken(chain, token.address) && <NttBadge />}
-          </span>
+          <span className="font-medium leading-tight truncate">{token.symbol}</span>
           <span className="text-xs text-muted-foreground leading-tight truncate">
             {token.name}
           </span>
@@ -187,11 +177,8 @@ export function TokenSelector({ label, chain, selected, onSelect, locked }: Toke
                 size={ICON_SIZES_PX.dropdownTokenSelected}
               />
               <div className="flex flex-col min-w-0 text-left">
-                <span className="flex items-center gap-1.5 min-w-0">
-                  <span className="font-medium leading-tight text-foreground truncate">
-                    {selected.symbol}
-                  </span>
-                  {isNttToken(chain, selected.address) && <NttBadge />}
+                <span className="font-medium leading-tight text-foreground truncate">
+                  {selected.symbol}
                 </span>
                 <span className="text-[10px] text-muted-foreground leading-tight truncate">
                   {selected.name}

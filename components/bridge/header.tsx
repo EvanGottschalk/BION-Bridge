@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ConnectButton } from './connect-button';
+import { MobileNav } from './mobile-nav';
 import { APP_NAME, LOGO_IMAGE, NAV_LINKS } from '@/config/ui_config';
 
 const isExternal = (href: string) => /^(https?:)?\/\//.test(href) || href.startsWith('mailto:');
@@ -69,6 +70,7 @@ export function BridgeHeader() {
           </nav>
         )}
         <ConnectButton />
+        <MobileNav links={links} />
       </div>
     </header>
   );

@@ -55,6 +55,12 @@ export const NAV_LINKS = [
   { label: 'BION Token', href: 'https://www.bionfoundation.org/' },
 ] as const;
 
+// Menu button that shows NAV_LINKS on phones (below `md`, where the inline nav is hidden).
+export const MOBILE_NAV_COPY = {
+  openAria: 'Open menu',
+  closeAria: 'Close menu',
+} as const;
+
 import { TERMS_ROUTE, PRIVACY_ROUTE } from './legal_config';
 
 export const FOOTER_LEGAL_LINKS = [
@@ -138,7 +144,7 @@ export const BRIDGE_BUTTON_COPY = {
   quoteFailed: 'Quote failed',
   awaitingQuote: 'Awaiting quote',
   exceedsCapacity: 'Exceeds bridge capacity',
-  insufficientGas: 'Insufficient gas for relay fee',
+  insufficientGas: 'Insufficient gas',
   redeem: 'Redeem',
   redeeming: 'Redeeming…',
   connectToRedeem: (vm: 'evm' | 'svm') =>
@@ -151,9 +157,6 @@ export const BRIDGE_PROVIDER_COPY = {
   relay: { securedBy: 'Secured by Relay' },
   ntt: { securedBy: 'Secured by Wormhole NTT' },
 } as const;
-
-// Badge shown next to tokens that bridge via a Wormhole NTT deployment.
-export const NTT_TOKEN_BADGE = 'NTT';
 
 export const QUOTE_ROW_LABELS = {
   rate: 'Rate',

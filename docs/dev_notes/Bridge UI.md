@@ -36,7 +36,11 @@ BridgeHeader           components/bridge/header.tsx
   radial glows + a scanning line). Pointer events are disabled.
 - **BridgeHeader** is right-aligned on all viewports. It renders the connect
   pills and, on `md+` viewports, the nav links from `NAV_LINKS`
-  (`config/ui_config.ts`).
+  (`config/ui_config.ts`). Below `md`, a menu button (`MobileNav`,
+  `components/bridge/mobile-nav.tsx`) after the pills opens the same links in
+  a dropdown that spans the header with 16px gutters, like the wallet menu. It
+  closes on outside click/tap, Escape, or choosing a link. Its aria labels are
+  `MOBILE_NAV_COPY`.
 - **BridgeFooter** renders "Powered by Aphid · BION Token · BION DAO" plus the
   legal links. Internal hrefs (e.g. `/terms`) use `next/link`; external hrefs
   use `<a target="_blank">`.
@@ -89,6 +93,11 @@ value), rounded down to the decimals the field accepts (8 on NTT routes). It is
 disabled when the balance is unknown or zero, or while a transfer/redeem is in
 flight. For a native token (ETH/SOL) it uses the whole balance, so the button
 will read "Insufficient gas" until the user lowers the amount.
+
+The gas check compares the native balance with the quote's
+`requiredNativeRaw` (plus the amount when sending the native token). NTT sets
+it to the Executor relay fee when that fee is paid in the native token; Relay
+sets it to `fees.gas` (origin-chain gas) when that is quoted in the native token.
 
 ### 2.3 Three handlers worth knowing
 
@@ -318,7 +327,8 @@ or numeric threshold — add it to the appropriate config file and import it.
 
 Mobile-first Tailwind. Breakpoints actually used in the UI:
 
-- **No prefix** = mobile baseline. Bridge panels stack, header drops nav links.
+- **No prefix** = mobile baseline. Bridge panels stack, header nav links move
+  into the `MobileNav` menu.
 - **`sm`** (640px+) — connect-pill labels become visible ("Connect EVM" vs
   just an icon).
 - **`md`** (768px+) — bridge panels become side-by-side, swap arrow rotates to

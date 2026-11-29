@@ -1,5 +1,5 @@
 import { getActiveChain, getActiveChainByRelayId, buildExplorerTxUrl } from '@/config/active_chains';
-import { RELAY_APP_FEE_BPS } from '@/config/relay_config';
+import { NATIVE_EVM_ADDRESS, NATIVE_SOL_ADDRESS, RELAY_APP_FEE_BPS } from '@/config/relay_config';
 import {
   QUOTE_FEE_LABEL_BPS_FALLBACK,
   QUOTE_ROW_LABELS,
@@ -61,7 +61,25 @@ const buildRows = (q: ParsedQuote): BridgeQuoteRow[] => {
   return rows.filter((r): r is BridgeQuoteRow => Boolean(r));
 };
 
-const STAGE_ORDER: RelayStatus[] = ['waiting', 'pending', 'submitted', 'success'];
+// Origin-chain gas the user pays on top of the amount, in native base units.
+// Relay quotes it as `fees.gas`; undefined when it is missing or not native.
+const originGasRaw = (q: ParsedQuote): bigint | undefined => {
+  const gas = q.raw.fees?.gas;
+  if (!gas?.amount) return undefined;
+  const address = gas.currency?.address?.toLowerCase();
+  const isNative =
+    gas.currency?.metadata?.isNative === true ||
+    address === NATIVE_EVM_ADDRESS ||
+    address === NATIVE_SOL_ADDRESS.toLowerCase();
+  if (!isNative) return undefined;
+  try {
+    return BigInt(gas.amount);
+  } catch {
+    return undefined;
+  }
+};
+
+const STAGE_ORDER: RelayStatus[] =['waiting', 'pending', 'submitted', 'success'];
 
 const stageIndex = (s: RelayStatus): number => {
   const i = STAGE_ORDER.indexOf(s);
@@ -119,6 +137,7 @@ export const relayProvider: BridgeProvider = {
       timeEstimateSeconds: parsed.timeEstimateSeconds,
       feeLabel: feeLabel(),
       rows: buildRows(parsed),
+      requiredNativeRaw: originGasRaw(parsed),
       raw,
     };
   },
