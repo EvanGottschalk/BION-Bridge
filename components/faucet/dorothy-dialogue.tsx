@@ -1,7 +1,14 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
-import { DOROTHY, FAUCET_COLORS, FAUCET_COPY, FAUCET_TYPEWRITER_MS_PER_CHAR } from '@/config/faucet_config';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  DOROTHY,
+  DOROTHY_SHUFFLE_COPY,
+  FAUCET_COLORS,
+  FAUCET_COPY,
+  FAUCET_TYPEWRITER_MS_PER_CHAR,
+} from '@/config/faucet_config';
+import { DOROTHY_OUTFITS } from '@/config/dorothy_outfits';
 
 interface DorothyDialogueProps {
   line: string;
@@ -33,25 +40,76 @@ export function DorothyDialogue({ line, reducedMotion }: DorothyDialogueProps) {
 
   const speaking = shown < line.length;
 
+  // ── Outfit shuffle ──
+  const [outfitSrc, setOutfitSrc] = useState<string>(DOROTHY.image.src);
+  const loadToken = useRef(0);
+  const shuffleOutfit = () => {
+    const options = DOROTHY_OUTFITS.filter((o) => o.src !== outfitSrc);
+    if (!options.length) return;
+    const next = options[Math.floor(Math.random() * options.length)].src;
+    // Swap only once the new image has loaded, so the portrait never flashes empty.
+    const token = ++loadToken.current;
+    const img = new window.Image();
+    img.onload = img.onerror = () => {
+      if (token === loadToken.current) setOutfitSrc(next);
+    };
+    img.src = next;
+  };
+
+  // ── Hover: the frame grows downward (same width) until the image is uncropped
+  // vertically, covering the Shuffle button's slot. ──
+  const [expanded, setExpanded] = useState(false);
+  const zoom = DOROTHY.portraitZoom;
+  const sideCrop = ((zoom - 1) / 2) * 100; // % of frame width cropped off each side
+  const transition = reducedMotion ? 'none' : `all ${DOROTHY.portraitExpandMs}ms ease-out`;
+
   return (
-    <button
-      type="button"
-      onClick={() => setShown(line.length)}
-      title={speaking ? FAUCET_COPY.skipHint : undefined}
-      className="faucet-dialogue w-full text-left flex items-stretch gap-3 sm:gap-4 rounded-2xl p-3 sm:p-4 glass-card cursor-pointer"
+    <div
+      className="faucet-dialogue w-full flex items-stretch gap-3 sm:gap-4 rounded-2xl p-3 sm:p-4 glass-card"
       style={{ borderColor: FAUCET_COLORS.panelBorder, background: FAUCET_COLORS.scenePanel }}
     >
-      <div className="flex flex-col items-center gap-1.5 shrink-0">
+      <div className="relative shrink-0 w-16 sm:w-24 flex flex-col gap-1.5 sm:gap-2">
+        {/* Square slot the collapsed portrait sits in; the frame itself floats so
+            it can grow over the button without moving the layout. */}
+        <div className="w-full aspect-square" aria-hidden />
+        <button
+          type="button"
+          onClick={shuffleOutfit}
+          aria-label={DOROTHY_SHUFFLE_COPY.aria}
+          tabIndex={expanded ? -1 : 0}
+          className={`w-full rounded-lg border px-1 py-1.5 sm:py-2.5 text-[10px] sm:text-xs font-semibold leading-tight cursor-pointer transition-opacity hover:brightness-125 ${
+            expanded ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+          style={{
+            borderColor: FAUCET_COLORS.walletEdge,
+            color: FAUCET_COLORS.energy,
+            background: FAUCET_COLORS.energySoft,
+          }}
+        >
+          {DOROTHY_SHUFFLE_COPY.button}
+        </button>
+
         <div
-          className={`faucet-portrait relative w-16 h-16 sm:w-24 sm:h-24 rounded-xl overflow-hidden border ${speaking ? 'is-speaking' : ''}`}
+          onMouseEnter={() => setExpanded(true)}
+          onMouseLeave={() => setExpanded(false)}
+          className={`faucet-portrait absolute top-0 left-0 z-10 w-full rounded-xl overflow-hidden border ${speaking ? 'is-speaking' : ''}`}
           style={{ borderColor: FAUCET_COLORS.walletEdge, '--faucet-glow': FAUCET_COLORS.energyGlow } as CSSProperties}
         >
+          {/* Sets the frame height: 1× its width collapsed, zoom× expanded. */}
+          <div style={{ paddingTop: `${expanded ? zoom * 100 : 100}%`, transition }} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={DOROTHY.image.src}
+            src={outfitSrc}
             alt={DOROTHY.name}
-            className="w-full h-full object-cover"
-            style={{ objectPosition: DOROTHY.portraitFocus, transform: `scale(${DOROTHY.portraitZoom})` }}
+            className="absolute top-0 max-w-none h-auto"
+            style={{
+              width: `${zoom * 100}%`,
+              left: `-${sideCrop}%`,
+              // Margin % is relative to width, so this crops the top and bottom
+              // equally when collapsed and shows the whole height when expanded.
+              marginTop: expanded ? 0 : `-${sideCrop}%`,
+              transition,
+            }}
           />
           <div
             className="absolute inset-0 pointer-events-none"
@@ -60,17 +118,23 @@ export function DorothyDialogue({ line, reducedMotion }: DorothyDialogueProps) {
         </div>
       </div>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex items-baseline gap-2">
+      {/* Tapping the text reveals the full line. */}
+      <button
+        type="button"
+        onClick={() => setShown(line.length)}
+        title={speaking ? FAUCET_COPY.skipHint : undefined}
+        className="flex-1 min-w-0 flex flex-col text-left cursor-pointer"
+      >
+        <span className="flex items-baseline gap-2">
           <span className="text-sm sm:text-base font-semibold" style={{ color: FAUCET_COLORS.energy }}>
             {DOROTHY.name}
           </span>
           <span className="text-[10px] sm:text-xs uppercase tracking-wider text-muted-foreground">
             {DOROTHY.title}
           </span>
-        </div>
+        </span>
         {/* The full line reserves height so the box doesn't grow while typing. */}
-        <p className="relative mt-1 text-sm sm:text-base leading-relaxed text-foreground/90">
+        <span className="block relative mt-1 text-sm sm:text-base leading-relaxed text-foreground/90">
           <span className="sr-only" aria-live="polite">
             {line}
           </span>
@@ -85,8 +149,8 @@ export function DorothyDialogue({ line, reducedMotion }: DorothyDialogueProps) {
               </span>
             )}
           </span>
-        </p>
-      </div>
-    </button>
+        </span>
+      </button>
+    </div>
   );
 }

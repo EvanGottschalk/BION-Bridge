@@ -99,9 +99,17 @@ export const DOROTHY = {
   name: 'Dorothy',
   title: 'Aphid Assistant',
   image: dorothyImage as StaticImageData,
-  // CSS object-position for the portrait crop (her face + headphones).
-  portraitFocus: '52% 30%',
+  // How far the portrait is zoomed in (a centered crop on her face +
+  // headphones). On hover the frame grows downward by the same factor so the
+  // full height of the image shows, at the same width.
   portraitZoom: 1.55,
+  // Hover grow/shrink animation length.
+  portraitExpandMs: 250,
+} as const;
+
+export const DOROTHY_SHUFFLE_COPY = {
+  button: 'Shuffle Outfit',
+  aria: 'Shuffle Dorothy’s outfit',
 } as const;
 
 // Dorothy speaks on every step of the claim flow.
@@ -154,8 +162,8 @@ export const FAUCET_TOKENS: readonly FaucetToken[] = [
   // },
   {
     id: 'bion-solana-devnet',
-    symbol: solanaDevnetTokens.BION.symbol,
-    name: solanaDevnetTokens.BION.name,
+    symbol: 'Test BION',
+    name: 'Test BION',
     iconSymbol: 'BION',
     network: 'Solana Devnet',
     vm: 'svm',

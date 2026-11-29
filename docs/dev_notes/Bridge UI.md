@@ -40,7 +40,11 @@ BridgeHeader           components/bridge/header.tsx
   `components/bridge/mobile-nav.tsx`) after the pills opens the same links in
   a dropdown that spans the header with 16px gutters, like the wallet menu. It
   closes on outside click/tap, Escape, or choosing a link. Its aria labels are
-  `MOBILE_NAV_COPY`.
+  `MOBILE_NAV_COPY`. A link with a `badge` (currently Faucet → "NEW") shows a
+  `NavBadge` tag (`components/bridge/nav-badge.tsx`): above the link on `md+`,
+  beside it in the phone menu. Colors and wiggle interval are
+  `NAV_BADGE_STYLE`; the wiggle keyframes are `.nav-badge` in
+  `app/globals.css` (off under reduced motion).
 - **BridgeFooter** renders "Powered by Aphid · BION Token · BION DAO" plus the
   legal links. Internal hrefs (e.g. `/terms`) use `next/link`; external hrefs
   use `<a target="_blank">`.

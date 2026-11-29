@@ -371,3 +371,23 @@
     transition: none !important;
   }
 }
+
+/* "NEW" tag on a nav link: a quick wiggle at the start of each cycle, then
+   still for the rest. Cycle length comes from --nav-badge-cycle
+   (NAV_BADGE_STYLE.wiggleEverySeconds). */
+@keyframes nav-badge-wiggle {
+  0%, 3.5%, 100% { transform: rotate(0deg) scale(1); }
+  0.5% { transform: rotate(-12deg) scale(1.15); }
+  1%   { transform: rotate(10deg) scale(1.15); }
+  1.5% { transform: rotate(-8deg) scale(1.1); }
+  2%   { transform: rotate(6deg) scale(1.1); }
+  2.5% { transform: rotate(-3deg) scale(1.05); }
+  3%   { transform: rotate(2deg) scale(1); }
+}
+.nav-badge {
+  transform-origin: 50% 100%;
+  animation: nav-badge-wiggle var(--nav-badge-cycle, 30s) ease-in-out 1s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-badge { animation: none; }
+}

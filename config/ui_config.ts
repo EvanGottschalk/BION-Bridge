@@ -48,12 +48,24 @@ export const APP_DESCRIPTION =
   'Bridge tokens seamlessly across Solana, Base, and Ethereum. Powered by Bion DAO & Bion Foundation.';
 export const APP_THEME_COLOR = '#000000';
 
-export const NAV_LINKS = [
+// `badge` (optional) shows a small tag above the link (beside it in the phone menu)
+// to highlight something new. Remove it from a link to hide the tag.
+export type NavLink = { label: string; href: string; badge?: string };
+
+export const NAV_LINKS: readonly NavLink[] = [
   { label: 'Bridge', href: '/' },
-  { label: 'Faucet', href: FAUCET_ROUTE },
+  { label: 'Faucet', href: FAUCET_ROUTE, badge: 'NEW' },
   { label: 'Powered by Aphid', href: 'https://aphid.com' },
   { label: 'BION Token', href: 'https://www.bionfoundation.org/' },
-] as const;
+];
+
+// Look of the nav `badge` tag. It wiggles briefly once every `wiggleEverySeconds`
+// (the wiggle itself takes ~3% of that cycle; see .nav-badge in app/globals.css).
+export const NAV_BADGE_STYLE = {
+  background: '#F8CC30',
+  color: '#000000',
+  wiggleEverySeconds: 30,
+} as const;
 
 // Menu button that shows NAV_LINKS on phones (below `md`, where the inline nav is hidden).
 export const MOBILE_NAV_COPY = {

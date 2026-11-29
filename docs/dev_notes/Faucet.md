@@ -39,11 +39,26 @@ to reshuffle it.
 ## 3. Dorothy (NPC dialogue)
 
 Dorothy is not animated. She appears as a video-game NPC portrait
-(`src/image/Dorothy.png`, cropped via `DOROTHY.portraitFocus` /
-`portraitZoom`) beside a dialogue box. Her lines (`DOROTHY_LINES`) type out at
-`FAUCET_TYPEWRITER_MS_PER_CHAR`. Clicking the box reveals the whole line. The
+(`src/image/Dorothy.png`, a centered crop zoomed by `DOROTHY.portraitZoom`)
+beside a dialogue box. Her lines (`DOROTHY_LINES`) type out at
+`FAUCET_TYPEWRITER_MS_PER_CHAR`. Clicking the text reveals the whole line. The
 portrait frame pulses while she is "speaking". Screen readers get the full line
 once via an `aria-live` sr-only span, not character by character.
+
+**Shuffle Outfit.** A button under the portrait (`DOROTHY_SHUFFLE_COPY`) swaps
+her image for a random one from `DOROTHY_OUTFITS` (`config/dorothy_outfits.ts`,
+which imports every PNG in `src/image/dorothy_outfits/`; new files must be
+added there by hand). It never repeats the current outfit, and the swap waits
+until the new image has loaded. The choice is not saved; a reload brings back
+the default.
+
+**Hover expand.** Mousing over the portrait grows the frame downward (same
+width) to `portraitZoom` × its width, which shows the image's full height, and
+hides the Shuffle button whose slot it covers. It shrinks back on mouse-out
+(`DOROTHY.portraitExpandMs`; instant under reduced motion). The frame is
+absolutely positioned over a square placeholder, so expanding never shifts the
+layout. On touch screens, tapping the portrait expands it and tapping elsewhere
+shrinks it.
 
 She speaks at every step: greeting → token chosen / needs wallet → turning →
 dropping → success (or failure / cooldown).

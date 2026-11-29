@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ConnectButton } from './connect-button';
 import { MobileNav } from './mobile-nav';
+import { NavBadge } from './nav-badge';
 import { APP_NAME, LOGO_IMAGE, NAV_LINKS } from '@/config/ui_config';
 
 const isExternal = (href: string) => /^(https?:)?\/\//.test(href) || href.startsWith('mailto:');
@@ -62,9 +63,15 @@ export function BridgeHeader() {
                 href={link.href}
                 target={link.href.startsWith('http') ? '_blank' : undefined}
                 rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                className="text-muted-foreground text-sm hover:text-primary transition-colors"
+                className="relative text-muted-foreground text-sm hover:text-primary transition-colors"
               >
                 {link.label}
+                {link.badge && (
+                  <NavBadge
+                    text={link.badge}
+                    className="absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 pointer-events-none"
+                  />
+                )}
               </a>
             ))}
           </nav>

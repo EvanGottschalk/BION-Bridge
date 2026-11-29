@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ExternalLink } from 'lucide-react';
-import { MOBILE_NAV_COPY } from '@/config/ui_config';
-
-type NavLink = { label: string; href: string };
+import { MOBILE_NAV_COPY, type NavLink } from '@/config/ui_config';
+import { NavBadge } from './nav-badge';
 
 const isExternal = (href: string) => /^(https?:)?\/\//.test(href) || href.startsWith('mailto:');
 
@@ -73,7 +72,10 @@ export function MobileNav({ links }: { links: readonly NavLink[] }) {
                 onClick={() => setOpen(false)}
                 className={rowClass(false)}
               >
-                {link.label}
+                <span className="flex items-center gap-2">
+                  {link.label}
+                  {link.badge && <NavBadge text={link.badge} />}
+                </span>
                 <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
               </a>
             ) : (
@@ -84,7 +86,10 @@ export function MobileNav({ links }: { links: readonly NavLink[] }) {
                 aria-current={pathname === link.href ? 'page' : undefined}
                 className={rowClass(pathname === link.href)}
               >
-                {link.label}
+                <span className="flex items-center gap-2">
+                  {link.label}
+                  {link.badge && <NavBadge text={link.badge} />}
+                </span>
               </Link>
             )
           )}
