@@ -112,6 +112,18 @@ export const DOROTHY_SHUFFLE_COPY = {
   aria: 'Shuffle Dorothy’s outfit',
 } as const;
 
+// Size of the "Shuffle Outfit" button, in px. Vertical padding has a phone
+// value and a value for `sm` (640px+) screens.
+// Note: the portrait grows into the button's slot on hover, so a much taller
+// button leaves a gap below the expanded portrait, and a much shorter one lets
+// the portrait spill further past the card's bottom edge.
+export const DOROTHY_SHUFFLE_BUTTON = {
+  paddingX: 4,
+  paddingY: 6,
+  paddingYSm: 7,
+  borderRadius: 10,
+} as const;
+
 // Dorothy speaks on every step of the claim flow.
 export const DOROTHY_LINES = {
   greeting:

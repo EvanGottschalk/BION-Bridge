@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   DOROTHY,
+  DOROTHY_SHUFFLE_BUTTON,
   DOROTHY_SHUFFLE_COPY,
   FAUCET_COLORS,
   FAUCET_COPY,
@@ -77,14 +78,21 @@ export function DorothyDialogue({ line, reducedMotion }: DorothyDialogueProps) {
           onClick={shuffleOutfit}
           aria-label={DOROTHY_SHUFFLE_COPY.aria}
           tabIndex={expanded ? -1 : 0}
-          className={`w-full rounded-lg border px-1 py-1.5 sm:py-2.5 text-[10px] sm:text-xs font-semibold leading-tight cursor-pointer transition-opacity hover:brightness-125 ${
+          className={`w-full border py-[var(--shuffle-py)] sm:py-[var(--shuffle-py-sm)] text-[10px] sm:text-xs font-semibold leading-tight cursor-pointer transition-opacity hover:brightness-125 ${
             expanded ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
-          style={{
-            borderColor: FAUCET_COLORS.walletEdge,
-            color: FAUCET_COLORS.energy,
-            background: FAUCET_COLORS.energySoft,
-          }}
+          style={
+            {
+              borderColor: FAUCET_COLORS.walletEdge,
+              color: FAUCET_COLORS.energy,
+              background: FAUCET_COLORS.energySoft,
+              paddingLeft: DOROTHY_SHUFFLE_BUTTON.paddingX,
+              paddingRight: DOROTHY_SHUFFLE_BUTTON.paddingX,
+              borderRadius: DOROTHY_SHUFFLE_BUTTON.borderRadius,
+              '--shuffle-py': `${DOROTHY_SHUFFLE_BUTTON.paddingY}px`,
+              '--shuffle-py-sm': `${DOROTHY_SHUFFLE_BUTTON.paddingYSm}px`,
+            } as CSSProperties
+          }
         >
           {DOROTHY_SHUFFLE_COPY.button}
         </button>
