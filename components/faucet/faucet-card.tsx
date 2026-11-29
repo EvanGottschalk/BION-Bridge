@@ -308,7 +308,7 @@ export function FaucetCard() {
       >
         <FaucetScene
           phase={phase}
-          symbol={token.symbol}
+          symbol={token.sceneSymbol}
           amount={token.amount}
           balance={walletBalance}
           filled={onCooldown}

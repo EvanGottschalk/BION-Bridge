@@ -148,6 +148,7 @@ export type FaucetVm = 'evm' | 'svm';
 export interface FaucetToken {
   id: string; // unique per token + network
   symbol: string;
+  sceneSymbol: string; // shorter symbol shown in the faucet animation (wallet balance, "+amount")
   name: string;
   iconSymbol: string; // file name under src/image/tokens
   network: string;
@@ -164,6 +165,7 @@ export const FAUCET_TOKENS: readonly FaucetToken[] = [
   // {
   //   id: 'bion-base-sepolia',
   //   symbol: baseSepoliaTokens.BION.symbol,
+  //   sceneSymbol: 'BION',
   //   name: baseSepoliaTokens.BION.name,
   //   iconSymbol: 'BION',
   //   network: 'Base Sepolia',
@@ -175,6 +177,7 @@ export const FAUCET_TOKENS: readonly FaucetToken[] = [
   {
     id: 'bion-solana-devnet',
     symbol: 'Test BION',
+    sceneSymbol: 'BION',
     name: 'Test BION',
     iconSymbol: 'BION',
     network: 'Solana Devnet',
@@ -186,6 +189,7 @@ export const FAUCET_TOKENS: readonly FaucetToken[] = [
   // {
   //   id: 'brdgtst-base-sepolia',
   //   symbol: baseSepoliaTokens.BRDGTST.symbol,
+  //   sceneSymbol: 'BRDGTST',
   //   name: baseSepoliaTokens.BRDGTST.name,
   //   iconSymbol: 'BRDGTST',
   //   network: 'Base Sepolia',
@@ -197,6 +201,7 @@ export const FAUCET_TOKENS: readonly FaucetToken[] = [
   // {
   //   id: 'brdgtst-solana-devnet',
   //   symbol: solanaDevnetTokens.BRDGTST.symbol,
+  //   sceneSymbol: 'BRDGTST',
   //   name: solanaDevnetTokens.BRDGTST.name,
   //   iconSymbol: 'BRDGTST',
   //   network: 'Solana Devnet',
@@ -208,6 +213,7 @@ export const FAUCET_TOKENS: readonly FaucetToken[] = [
   {
     id: 'sol-devnet',
     symbol: 'Test SOL',
+    sceneSymbol: 'SOL',
     name: 'Devnet SOL',
     iconSymbol: 'SOL',
     network: 'Solana Devnet',
@@ -219,6 +225,7 @@ export const FAUCET_TOKENS: readonly FaucetToken[] = [
   {
     id: 'eth-base-sepolia',
     symbol: 'Test ETH',
+    sceneSymbol: 'ETH',
     name: 'Base Sepolia Ether',
     iconSymbol: 'ETH',
     network: 'Base Sepolia',
