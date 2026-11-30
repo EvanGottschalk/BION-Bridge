@@ -100,8 +100,8 @@ export const DOROTHY = {
   title: 'Aphid Assistant',
   image: dorothyImage as StaticImageData,
   // How far the portrait is zoomed in (a centered crop on her face +
-  // headphones). On hover the frame grows downward by the same factor so the
-  // full height of the image shows, at the same width.
+  // headphones). On hover the frame grows downward to the bottom of her column
+  // (same width) and the image scales to show its full height there.
   portraitZoom: 1.55,
   // Hover grow/shrink animation length.
   portraitExpandMs: 250,

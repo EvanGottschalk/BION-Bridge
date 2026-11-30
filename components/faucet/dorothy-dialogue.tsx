@@ -57,19 +57,41 @@ export function DorothyDialogue({ line, reducedMotion }: DorothyDialogueProps) {
     img.src = next;
   };
 
-  // ── Hover: the frame grows downward (same width) until the image is uncropped
-  // vertically, covering the Shuffle button's slot. ──
+  // ── Hover: the frame grows downward (same width) to the full height of the
+  // portrait column, covering the Shuffle button's slot, so the gap below it
+  // matches the gap above. The image scales to show its full height there. ──
   const [expanded, setExpanded] = useState(false);
+  const columnRef = useRef<HTMLDivElement>(null);
+  const [column, setColumn] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = columnRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setColumn({ w: width, h: height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const zoom = DOROTHY.portraitZoom;
-  const sideCrop = ((zoom - 1) / 2) * 100; // % of frame width cropped off each side
+  const sideCrop = ((zoom - 1) / 2) * 100; // % of frame width cropped off each side (collapsed)
   const transition = reducedMotion ? 'none' : `all ${DOROTHY.portraitExpandMs}ms ease-out`;
+  const open = expanded && column !== null;
+  // Collapsed: zoomed, centered crop. Expanded: a square as tall as the column,
+  // centered horizontally (sides cropped), top edge at the frame's top.
+  const frameStyle: CSSProperties = column
+    ? { height: open ? column.h : column.w, transition }
+    : {};
+  const imgStyle: CSSProperties = open
+    ? { width: column.h, left: (column.w - column.h) / 2, top: 0, transition }
+    : { width: `${zoom * 100}%`, left: `-${sideCrop}%`, top: `-${sideCrop}%`, transition };
 
   return (
     <div
       className="faucet-dialogue w-full flex items-stretch gap-3 sm:gap-4 rounded-2xl p-3 sm:p-4 glass-card"
       style={{ borderColor: FAUCET_COLORS.panelBorder, background: FAUCET_COLORS.scenePanel }}
     >
-      <div className="relative shrink-0 w-16 sm:w-24 flex flex-col gap-1.5 sm:gap-2">
+      <div ref={columnRef} className="relative shrink-0 w-16 sm:w-24 flex flex-col gap-1.5 sm:gap-2">
         {/* Square slot the collapsed portrait sits in; the frame itself floats so
             it can grow over the button without moving the layout. */}
         <div className="w-full aspect-square" aria-hidden />
@@ -100,28 +122,24 @@ export function DorothyDialogue({ line, reducedMotion }: DorothyDialogueProps) {
         <div
           onMouseEnter={() => setExpanded(true)}
           onMouseLeave={() => setExpanded(false)}
-          className={`faucet-portrait absolute top-0 left-0 z-10 w-full rounded-xl overflow-hidden border ${speaking ? 'is-speaking' : ''}`}
-          style={{ borderColor: FAUCET_COLORS.walletEdge, '--faucet-glow': FAUCET_COLORS.energyGlow } as CSSProperties}
+          className={`faucet-portrait absolute top-0 left-0 z-10 w-full aspect-square rounded-xl overflow-hidden ${speaking ? 'is-speaking' : ''}`}
+          style={{ ...frameStyle, '--faucet-glow': FAUCET_COLORS.energyGlow } as CSSProperties}
         >
-          {/* Sets the frame height: 1× its width collapsed, zoom× expanded. */}
-          <div style={{ paddingTop: `${expanded ? zoom * 100 : 100}%`, transition }} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={outfitSrc}
             alt={DOROTHY.name}
-            className="absolute top-0 max-w-none h-auto"
-            style={{
-              width: `${zoom * 100}%`,
-              left: `-${sideCrop}%`,
-              // Margin % is relative to width, so this crops the top and bottom
-              // equally when collapsed and shows the whole height when expanded.
-              marginTop: expanded ? 0 : `-${sideCrop}%`,
-              transition,
-            }}
+            className="absolute max-w-none h-auto aspect-square"
+            style={imgStyle}
           />
+          {/* Border + inner glow drawn on top, so the border never counts toward
+              the frame's measured height. */}
           <div
-            className="absolute inset-0 pointer-events-none"
-            style={{ boxShadow: `inset 0 0 18px ${FAUCET_COLORS.energySoft}` }}
+            className="absolute inset-0 pointer-events-none rounded-xl border"
+            style={{
+              borderColor: FAUCET_COLORS.walletEdge,
+              boxShadow: `inset 0 0 18px ${FAUCET_COLORS.energySoft}`,
+            }}
           />
         </div>
       </div>

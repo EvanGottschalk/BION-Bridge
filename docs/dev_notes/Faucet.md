@@ -53,8 +53,10 @@ until the new image has loaded. The choice is not saved; a reload brings back
 the default.
 
 **Hover expand.** Mousing over the portrait grows the frame downward (same
-width) to `portraitZoom` × its width, which shows the image's full height, and
-hides the Shuffle button whose slot it covers. It shrinks back on mouse-out
+width) to the measured height of its column (a `ResizeObserver`), so the gap
+below it matches the card padding above. The image scales to show its full
+height in that space (sides cropped), and the Shuffle button whose slot it
+covers is hidden. It shrinks back on mouse-out
 (`DOROTHY.portraitExpandMs`; instant under reduced motion). The frame is
 absolutely positioned over a square placeholder, so expanding never shifts the
 layout. On touch screens, tapping the portrait expands it and tapping elsewhere
