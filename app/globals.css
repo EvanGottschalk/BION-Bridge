@@ -372,6 +372,15 @@
   }
 }
 
+/* Radix dropdowns/dialogs (e.g. the faucet token Select) lock page scroll by
+   hiding the body's scrollbar and adding a margin in its place, which shifts
+   the layout and fixed backgrounds. Keep the scrollbar visible instead; Radix
+   still blocks wheel/touch scrolling outside the open menu. */
+html body[data-scroll-locked] {
+  overflow: visible !important;
+  margin-right: 0 !important;
+}
+
 /* "NEW" tag on a nav link: a quick wiggle at the start of each cycle, then
    still for the rest. Cycle length comes from --nav-badge-cycle
    (NAV_BADGE_STYLE.wiggleEverySeconds). */
