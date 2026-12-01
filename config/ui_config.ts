@@ -48,6 +48,14 @@ export const APP_DESCRIPTION =
   'Bridge tokens seamlessly across Solana, Base, and Ethereum. Powered by Bion DAO & Bion Foundation.';
 export const APP_THEME_COLOR = '#000000';
 
+// Browser-tab icon (favicon) and iOS home-screen icon, both made from
+// src/image/logo.png (cropped to the logo, 256px transparent / 180px on black).
+// If the logo changes, regenerate these files in public/.
+export const SITE_ICON = {
+  tab: '/site-icon.png',
+  apple: '/site-apple-icon.png',
+} as const;
+
 // `badge` (optional) shows a small tag above the link (beside it in the phone menu)
 // to highlight something new. Remove it from a link to hide the tag.
 export type NavLink = { label: string; href: string; badge?: string };
