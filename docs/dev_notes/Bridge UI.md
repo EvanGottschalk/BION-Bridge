@@ -120,10 +120,12 @@ sets it to `fees.gas` (origin-chain gas) when that is quoted in the native token
 The button label and behaviour are derived in a single `useMemo` at
 `bridge-card.tsx:74`. Priority order, top-down:
 
-1. Origin wallet not connected → "Connect EVM/Solana wallet" (the user actually
-   clicks the connect pill in the header; this is just a visual cue).
+1. Origin wallet not connected → "Connect EVM/Solana wallet". Clicking it opens
+   the same wallet menu as the matching header pill (RainbowKit for EVM, the
+   Solana wallet-adapter modal for Solana).
 2. Destination chain is a different VM type than the origin chain and the
-   destination wallet isn't connected → "Connect EVM/Solana wallet".
+   destination wallet isn't connected → "Connect EVM/Solana wallet" (same
+   click behavior, for the destination chain's wallet).
    (Same-VM cross-chain swaps reuse the same wallet for both ends, so this
    check only fires when crossing the EVM↔SVM boundary.)
 3. No token selected → disabled "Select tokens".

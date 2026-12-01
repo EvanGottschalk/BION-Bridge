@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
+import { useConnectModal } from '@rainbow-me/rainbowkit';
+import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { ChainSelector } from './chain-selector';
 import { TokenSelector } from './token-selector';
 import { QuoteSummary } from './quote-summary';
@@ -207,6 +209,9 @@ export function BridgeCard() {
     recipient: destWallet.address,
   });
 
+  const { openConnectModal } = useConnectModal();
+  const solanaModal = useWalletModal();
+
   const fromBalance = useTokenBalance(fromChain, fromToken);
   const nativeBalance = useTokenBalance(fromChain, getNativeToken(fromChain));
 
@@ -236,16 +241,24 @@ export function BridgeCard() {
     !nativeBalance.loading &&
     nativeBalance.raw < requiredNative + (fromIsNative ? amountUnits : 0n);
 
-  const buttonState = useMemo<{ label: string; disabled: boolean; action: 'connect' | 'swap' }>(() => {
-    const connectLabel = (chain: ActiveChainKey) =>
-      getActiveChain(chain).vmType === 'svm'
-        ? BRIDGE_BUTTON_COPY.connectSolana
-        : BRIDGE_BUTTON_COPY.connectEvm;
-    if (!originWallet.isConnected) {
-      return { label: connectLabel(fromChain), disabled: false, action: 'connect' };
-    }
+  const buttonState = useMemo<{
+    label: string;
+    disabled: boolean;
+    action: 'connect' | 'swap';
+    connectVm?: 'evm' | 'svm'; // which wallet menu a 'connect' click opens
+  }>(() => {
+    const connectFor = (chain: ActiveChainKey) => {
+      const vm: 'evm' | 'svm' = getActiveChain(chain).vmType === 'svm' ? 'svm' : 'evm';
+      return {
+        label: vm === 'svm' ? BRIDGE_BUTTON_COPY.connectSolana : BRIDGE_BUTTON_COPY.connectEvm,
+        disabled: false,
+        action: 'connect' as const,
+        connectVm: vm,
+      };
+    };
+    if (!originWallet.isConnected) return connectFor(fromChain);
     if (!destWallet.isConnected && getActiveChain(toChain).vmType !== getActiveChain(fromChain).vmType) {
-      return { label: connectLabel(toChain), disabled: false, action: 'connect' };
+      return connectFor(toChain);
     }
     if (!fromToken || !toToken) return { label: BRIDGE_BUTTON_COPY.selectTokens, disabled: true, action: 'swap' };
     if (!amount || Number(amount) <= 0) return { label: BRIDGE_BUTTON_COPY.enterAmount, disabled: true, action: 'swap' };
@@ -443,7 +456,9 @@ export function BridgeCard() {
       return;
     }
     if (buttonState.action === 'connect') {
-      // ConnectButton in header is the primary entry point; the label is a cue.
+      // Open the same wallet menu as the matching header connect button.
+      if (buttonState.connectVm === 'svm') solanaModal.setVisible(true);
+      else openConnectModal?.();
       return;
     }
     handleSwap();
