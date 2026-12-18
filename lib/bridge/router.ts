@@ -2,8 +2,8 @@
 // Relay vs NTT.
 
 import { findNttPair } from '@/lib/ntt/registry';
-import { RELAY_QUOTE_DEBOUNCE_MS, RELAY_QUOTE_REFRESH_MS } from '@/config/relay_config';
-import { NTT_QUOTE_DEBOUNCE_MS, NTT_QUOTE_REFRESH_MS } from '@/config/ntt_config';
+import { RELAY_APP_FEE_BPS, RELAY_QUOTE_DEBOUNCE_MS, RELAY_QUOTE_REFRESH_MS } from '@/config/relay_config';
+import { NTT_QUOTE_DEBOUNCE_MS, NTT_QUOTE_REFRESH_MS, NTT_REFERRER_FEE_BPS } from '@/config/ntt_config';
 import { relayProvider } from './providers/relay';
 import type { BridgeProvider, BridgeProviderId, BridgeRoute } from './types';
 
@@ -30,6 +30,12 @@ export const loadProvider = (id: BridgeProviderId): Promise<BridgeProvider> => {
 
 // On-chain redemption status for the past-transactions list (same NTT chunk).
 export const loadNttTransferStatus = () => import('./providers/ntt').then((m) => m.getNttTransferStatus);
+
+// Our fee per provider, applied to price-based estimates.
+export const PROVIDER_FEE_BPS: Record<BridgeProviderId, number> = {
+  relay: RELAY_APP_FEE_BPS,
+  ntt: NTT_REFERRER_FEE_BPS,
+};
 
 export const QUOTE_TIMINGS: Record<BridgeProviderId, { debounceMs: number; refreshMs: number }> = {
   relay: { debounceMs: RELAY_QUOTE_DEBOUNCE_MS, refreshMs: RELAY_QUOTE_REFRESH_MS },

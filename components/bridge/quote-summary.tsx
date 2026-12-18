@@ -6,6 +6,7 @@ import {
   BRIDGE_PROVIDER_COPY,
   BRIDGE_BUTTON_COPY,
   QUOTE_DEFAULT_ETA_LABEL,
+  QUOTE_ESTIMATE_COPY,
   QUOTE_FEE_LABEL_BPS_FALLBACK,
 } from '@/config/ui_config';
 import { RELAY_APP_FEE_BPS } from '@/config/relay_config';
@@ -68,10 +69,20 @@ export function QuoteSummary({
         </div>
       )}
 
-      {state.kind === 'error' && (
-        <div className="rounded-lg px-3 py-2 text-xs text-red-300 border border-red-400/30 bg-red-500/5 break-words">
-          {state.message}
+      {state.kind === 'error' && state.estimate && state.code !== 'capacity' ? (
+        <div className="rounded-lg px-3 py-2 text-xs text-amber-200 border border-amber-400/30 bg-amber-500/5 flex items-start gap-2">
+          <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
+          <div className="min-w-0 space-y-1">
+            <p>{QUOTE_ESTIMATE_COPY.noRoute}</p>
+            <p className="text-[11px] text-amber-200/60 break-words">{state.message}</p>
+          </div>
         </div>
+      ) : (
+        state.kind === 'error' && (
+          <div className="rounded-lg px-3 py-2 text-xs text-red-300 border border-red-400/30 bg-red-500/5 break-words">
+            {state.message}
+          </div>
+        )
       )}
 
       {quote?.warning && state.kind !== 'error' && (

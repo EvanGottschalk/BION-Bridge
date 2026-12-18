@@ -11,12 +11,19 @@ import { SwapProgress } from './swap-progress';
 import { NttRedeemPanel } from './ntt-redeem-panel';
 import { Switch } from '@/components/ui/switch';
 import { getActiveChain, getDefaultChainPair, type ActiveChainKey } from '@/config/active_chains';
-import { getNativeToken, type TokenInfo } from '@/config/token_info';
+import {
+  findLocalCounterpart,
+  getNativeToken,
+  makeVirtualToken,
+  type TokenInfo,
+} from '@/config/token_info';
+import { useCounterpartToken } from '@/hooks/use-counterpart-token';
 import {
   BRIDGE_BUTTON_COPY,
   BRIDGE_CARD_COPY,
   NTT_REDEEM_COPY,
   NTT_STATUS_COPY,
+  QUOTE_ESTIMATE_COPY,
   STATUS_COPY,
   SWAP_PROGRESS_COPY,
   TEST_MODE_COPY,
@@ -35,12 +42,7 @@ import {
   type BridgeReceipt,
   type BridgeSigners,
 } from '@/lib/bridge/types';
-import {
-  findNttChainEntry,
-  getNttChains,
-  getNttTokenInfo,
-  isNttToken,
-} from '@/lib/ntt/registry';
+import { findNttChainEntry, getNttChains, getNttTokenInfo } from '@/lib/ntt/registry';
 import { listPendingNtt, type PendingNttTransfer } from '@/lib/ntt/pending';
 import type { NttHistoryItem } from '@/lib/ntt/history';
 import { toBaseUnits } from '@/lib/relay/quote';
@@ -114,13 +116,12 @@ export function BridgeCard() {
     setAmount('');
   }, [testMode]);
 
-  // ---- NTT pairing: an NTT token on the From side dictates the To side ----
+  // ---- Token pairing ----
+  // Any token can go to any token on another chain: the same token is a bridge,
+  // a different one a cross-chain swap. Picking an NTT token on the From side
+  // pre-fills its peer on the To side (a bridge), but the To side stays free.
   const fromNtt = findNttChainEntry(fromChain, fromToken?.address);
   const nttSymbol = fromNtt?.symbol;
-  const allowedToChains = useMemo(
-    () => (nttSymbol ? getNttChains(nttSymbol).filter((k) => k !== fromChain) : undefined),
-    [nttSymbol, fromChain]
-  );
   const inMode = useCallback((k: ActiveChainKey) => chains.some((c) => c.key === k), [chains]);
 
   // Peer chain + token for an NTT token anchored on `anchor`, preferring `preferred`.
@@ -143,60 +144,53 @@ export function BridgeCard() {
         setToChain(peer.chain);
         setToToken(peer.token);
       }
-    } else if (toToken && isNttToken(toChain, toToken.address)) {
-      setToToken(getNativeToken(toChain)); // leaving NTT releases the lock
     }
   };
 
-  const onToTokenSelect = (t: TokenInfo) => {
-    setToToken(t);
-    const match = findNttChainEntry(toChain, t.address);
-    if (match) {
-      const peer = nttPeer(match.symbol, toChain, fromChain);
-      if (peer) {
-        setFromChain(peer.chain);
-        setFromToken(peer.token);
-      }
+  const onToTokenSelect = (t: TokenInfo) => setToToken(t);
+
+  // The From token on the To chain, pinned first in the To list so the same
+  // token can always be picked (a bridge).
+  const counterpart = useCounterpartToken(fromToken, toChain);
+
+  // Relay's search can find a real contract after a virtual stand-in was picked.
+  useEffect(() => {
+    if (toToken?.virtual && counterpart && !counterpart.virtual && counterpart.symbol === toToken.symbol) {
+      setToToken(counterpart);
     }
+  }, [toToken, counterpart]);
+
+  // Keep the same token when a side moves to another chain, so it can be
+  // bridged as-is. Where the chain has no such token: the From side falls back
+  // to the native token; the To side keeps it as a virtual stand-in.
+  const carryToken = (token: TokenInfo | null, chain: ActiveChainKey, keepVirtual: boolean): TokenInfo => {
+    if (!token) return getNativeToken(chain);
+    const found = findLocalCounterpart(chain, token.symbol);
+    if (found) return { ...found, symbol: token.symbol };
+    return keepVirtual ? makeVirtualToken(token) : getNativeToken(chain);
   };
 
+  // Picking the other side's chain flips the two sides instead.
   const onChainFromChange = (next: ActiveChainKey) => {
-    const nextTo = next === toChain ? fromChain : toChain;
-    if (next === toChain) setToChain(fromChain);
+    if (next === fromChain) return;
+    if (next === toChain) return swapSides();
     setFromChain(next);
-    setFromToken(getNativeToken(next));
-    if (toToken && isNttToken(toChain, toToken.address)) setToToken(getNativeToken(nextTo));
+    setFromToken(carryToken(fromToken, next, false));
   };
 
   const onChainToChange = (next: ActiveChainKey) => {
-    if (nttSymbol) {
-      const token = getNttTokenInfo(next, nttSymbol);
-      if (!token) return;
-      setToChain(next);
-      setToToken(token);
-      return;
-    }
-    if (next === fromChain) setFromChain(toChain);
+    if (next === toChain) return;
+    if (next === fromChain) return swapSides();
     setToChain(next);
-    setToToken(getNativeToken(next));
+    setToToken(carryToken(toToken, next, true));
   };
 
-  const swapSides = () => {
+  function swapSides() {
     setFromChain(toChain);
     setToChain(fromChain);
     setFromToken(toToken);
     setToToken(fromToken);
-  };
-
-  // ---- Amount precision: NTT trims to 8 decimals on the wire ----
-  const maxDecimals = useMemo(() => {
-    const decimals = fromToken?.decimals ?? 18;
-    return fromNtt ? Math.min(NTT_TRIMMED_DECIMALS, decimals) : decimals;
-  }, [fromToken?.decimals, fromNtt]);
-
-  useEffect(() => {
-    setAmount((a) => truncateDecimals(a, maxDecimals));
-  }, [maxDecimals]);
+  }
 
   // ---- Quote ----
   const { state: quoteState, providerId } = useBridgeQuote({
@@ -208,6 +202,18 @@ export function BridgeCard() {
     user: originWallet.address,
     recipient: destWallet.address,
   });
+  // The NTT token on an NTT route (both sides the same NTT token); otherwise undefined.
+  const nttRouteSymbol = providerId === 'ntt' ? nttSymbol : undefined;
+
+  // ---- Amount precision: NTT trims to 8 decimals on the wire ----
+  const maxDecimals = useMemo(() => {
+    const decimals = fromToken?.decimals ?? 18;
+    return nttRouteSymbol ? Math.min(NTT_TRIMMED_DECIMALS, decimals) : decimals;
+  }, [fromToken?.decimals, nttRouteSymbol]);
+
+  useEffect(() => {
+    setAmount((a) => truncateDecimals(a, maxDecimals));
+  }, [maxDecimals]);
 
   const { openConnectModal } = useConnectModal();
   const solanaModal = useWalletModal();
@@ -266,12 +272,21 @@ export function BridgeCard() {
     if (quoteState.kind === 'loading') return { label: BRIDGE_BUTTON_COPY.fetchingQuote, disabled: true, action: 'swap' };
     if (quoteState.kind === 'error') {
       return {
-        label: quoteState.code === 'capacity' ? BRIDGE_BUTTON_COPY.exceedsCapacity : BRIDGE_BUTTON_COPY.quoteFailed,
+        label:
+          quoteState.code === 'capacity'
+            ? BRIDGE_BUTTON_COPY.exceedsCapacity
+            : quoteState.estimate
+              ? BRIDGE_BUTTON_COPY.noRoute
+              : BRIDGE_BUTTON_COPY.quoteFailed,
         disabled: true,
         action: 'swap',
       };
     }
     if (quoteState.kind !== 'ready') return { label: BRIDGE_BUTTON_COPY.awaitingQuote, disabled: true, action: 'swap' };
+    // A wallet-less quote is replaced as soon as the wallet's address reaches the hook.
+    if (quoteState.quote.estimateOnly) {
+      return { label: BRIDGE_BUTTON_COPY.fetchingQuote, disabled: true, action: 'swap' };
+    }
     if (insufficientGas) return { label: BRIDGE_BUTTON_COPY.insufficientGas, disabled: true, action: 'swap' };
     return {
       label:
@@ -310,7 +325,7 @@ export function BridgeCard() {
   }, []);
 
   const handleSwap = async () => {
-    if (quoteState.kind !== 'ready') return;
+    if (quoteState.kind !== 'ready' || quoteState.quote.estimateOnly) return;
     const quote = quoteState.quote;
     setProgressOpen(true);
     setProgress({ kind: 'executing', label: SWAP_PROGRESS_COPY.confirmInWallet });
@@ -371,12 +386,12 @@ export function BridgeCard() {
   // Destination-side redeem for a sent-but-undelivered NTT transfer.
   const network = testMode ? 'Testnet' : 'Mainnet';
   const latestPendingTxid = useMemo(() => {
-    if (!nttSymbol) return undefined;
+    if (!nttRouteSymbol) return undefined;
     return listPendingNtt(network)
-      .filter((p) => p.symbol === nttSymbol && p.fromChain === fromChain && p.toChain === toChain)
+      .filter((p) => p.symbol === nttRouteSymbol && p.fromChain === fromChain && p.toChain === toChain)
       .sort((a, b) => b.startedAt - a.startedAt)[0]?.txid;
     // `busy` re-reads storage after a transfer starts or finishes.
-  }, [nttSymbol, network, fromChain, toChain, busy]);
+  }, [nttRouteSymbol, network, fromChain, toChain, busy]);
 
   const historyAddresses = useMemo(
     () => [wallets.evm.address, wallets.svm.address].filter((a): a is string => Boolean(a)),
@@ -388,8 +403,8 @@ export function BridgeCard() {
   );
 
   const handleRedeemByTx = (txid: string) => {
-    if (!nttSymbol) return;
-    void runRedeemByTx({ symbol: nttSymbol, network, fromChain, toChain, txid, startedAt: Date.now() });
+    if (!nttRouteSymbol) return;
+    void runRedeemByTx({ symbol: nttRouteSymbol, network, fromChain, toChain, txid, startedAt: Date.now() });
   };
 
   const handleRedeemHistoryItem = (item: NttHistoryItem) => {
@@ -473,12 +488,18 @@ export function BridgeCard() {
     }
   };
 
+  // Real quote first; while it loads, the previous quote or the price-based
+  // estimate; if it fails, the estimate.
+  const approx = (estimate?: string) =>
+    estimate ? `${QUOTE_ESTIMATE_COPY.approxPrefix}${estimate}` : undefined;
   const outputDisplay =
     quoteState.kind === 'ready'
       ? quoteState.quote.outputAmountFormatted
-      : quoteState.kind === 'loading' && quoteState.previous
-        ? quoteState.previous.outputAmountFormatted
-        : '0';
+      : quoteState.kind === 'loading'
+        ? (quoteState.previous?.outputAmountFormatted ?? approx(quoteState.estimate) ?? '0')
+        : quoteState.kind === 'error'
+          ? (approx(quoteState.estimate) ?? '0')
+          : '0';
 
   const showPhantomHint =
     testMode &&
@@ -604,14 +625,13 @@ export function BridgeCard() {
                 chains={chains}
                 selectedChain={toChain}
                 onSelect={onChainToChange}
-                allowedChains={allowedToChains}
               />
               <TokenSelector
                 label={BRIDGE_CARD_COPY.tokenLabel}
                 chain={toChain}
                 selected={toToken}
                 onSelect={onToTokenSelect}
-                locked={Boolean(nttSymbol)}
+                pinned={counterpart}
               />
               <div>
                 <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider block mb-2">
@@ -657,7 +677,7 @@ export function BridgeCard() {
             </button>
           )}
 
-          {nttSymbol && (
+          {nttRouteSymbol && (
             <div className="mt-3">
               <NttRedeemPanel
                 fromChain={fromChain}

@@ -25,6 +25,8 @@ interface TokenSelectorProps {
   onSelect: (token: TokenInfo) => void;
   // Locked while the other side's NTT token dictates this one.
   locked?: boolean;
+  // Listed first (the other side's token on this chain), replacing any row with its address.
+  pinned?: TokenInfo | null;
 }
 
 const TokenRow = ({
@@ -78,7 +80,7 @@ const relayCurrencyToToken = (c: RelayCurrency): TokenInfo => ({
   decimals: c.decimals,
 });
 
-export function TokenSelector({ label, chain, selected, onSelect, locked }: TokenSelectorProps) {
+export function TokenSelector({ label, chain, selected, onSelect, locked, pinned }: TokenSelectorProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [remote, setRemote] = useState<TokenInfo[]>([]);
@@ -88,9 +90,15 @@ export function TokenSelector({ label, chain, selected, onSelect, locked }: Toke
   // One flat list: featured tokens first, then the rest of the chain's tokens.
   const full = useMemo(() => {
     const featured = getFeaturedTokens(chain);
-    const seen = new Set(featured.map((t) => t.address.toLowerCase()));
-    return [...featured, ...getTokenList(chain).filter((t) => !seen.has(t.address.toLowerCase()))];
-  }, [chain]);
+    const head = pinned ? [pinned, ...featured] : featured;
+    const seen = new Set<string>();
+    return [...head, ...getTokenList(chain)].filter((t) => {
+      const k = t.address.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [chain, pinned]);
 
   useEffect(() => {
     function handle(e: MouseEvent) {

@@ -30,6 +30,8 @@ export type BridgeQuote = {
   // Native gas the origin wallet must hold on top of tx gas (e.g. the NTT
   // Executor relay fee), in base units of the origin chain's native token.
   requiredNativeRaw?: bigint;
+  // Quoted with placeholder addresses (no wallet yet): display only, never executed.
+  estimateOnly?: boolean;
   raw: unknown; // provider-specific payload consumed by execute()
 };
 
@@ -37,9 +39,17 @@ export type BridgeQuoteErrorCode = 'capacity';
 
 export type BridgeQuoteState =
   | { kind: 'idle' }
-  | { kind: 'loading'; previous?: BridgeQuote }
+  // `estimate`: price-based output (human units) from lib/bridge/estimate.ts,
+  // shown while the real quote loads or when it fails.
+  | { kind: 'loading'; previous?: BridgeQuote; estimate?: string }
   | { kind: 'ready'; quote: BridgeQuote; fetchedAt: number }
-  | { kind: 'error'; message: string; code?: BridgeQuoteErrorCode; previous?: BridgeQuote };
+  | {
+      kind: 'error';
+      message: string;
+      code?: BridgeQuoteErrorCode;
+      previous?: BridgeQuote;
+      estimate?: string;
+    };
 
 export class BridgeQuoteError extends Error {
   constructor(message: string, public code?: BridgeQuoteErrorCode) {

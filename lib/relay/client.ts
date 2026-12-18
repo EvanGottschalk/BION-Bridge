@@ -5,6 +5,7 @@ import {
   RELAY_CURRENCIES_PATH,
   RELAY_CHAINS_PATH,
   RELAY_EXECUTE_PERMITS_PATH,
+  RELAY_TOKEN_PRICE_PATH,
   relayAppFeesBalancePath,
   relayAppFeesClaimPath,
 } from '@/config/relay_config';
@@ -80,6 +81,14 @@ const createRelayApi = (testnet: boolean) => {
       ),
 
     getChains: (signal?: AbortSignal) => get<RelayChainsResponse>(base, RELAY_CHAINS_PATH, signal),
+
+    // USD price of one token. Relay returns the price as a string.
+    getTokenPrice: (address: string, chainId: number, signal?: AbortSignal) =>
+      get<{ price?: string | number }>(
+        base,
+        `${RELAY_TOKEN_PRICE_PATH}?address=${encodeURIComponent(address)}&chainId=${chainId}`,
+        signal
+      ),
 
     searchCurrencies: (req: RelayCurrenciesRequest, signal?: AbortSignal) =>
       post<RelayCurrencyListResponse>(base, RELAY_CURRENCIES_PATH, req, signal),

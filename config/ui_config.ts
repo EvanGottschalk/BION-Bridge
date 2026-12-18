@@ -164,6 +164,7 @@ export const BRIDGE_BUTTON_COPY = {
   quoteFailed: 'Quote failed',
   awaitingQuote: 'Awaiting quote',
   exceedsCapacity: 'Exceeds bridge capacity',
+  noRoute: 'No route available',
   insufficientGas: 'Insufficient gas',
   redeem: 'Redeem',
   redeeming: 'Redeeming…',
@@ -176,6 +177,13 @@ export const BRIDGE_BUTTON_COPY = {
 export const BRIDGE_PROVIDER_COPY = {
   relay: { securedBy: 'Secured by Relay' },
   ntt: { securedBy: 'Secured by Wormhole NTT' },
+} as const;
+
+export const QUOTE_ESTIMATE_COPY = {
+  approxPrefix: '≈ ',
+  noRoute: 'No route can execute this pair right now. "You receive" shows a price-based estimate.',
+  noContract: (symbol: string, chain: string) =>
+    `${symbol} has no token contract on ${chain}, so this pair can only be estimated.`,
 } as const;
 
 export const QUOTE_ROW_LABELS = {

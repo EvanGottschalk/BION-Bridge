@@ -4,9 +4,20 @@
 > - `BridgeCard` now uses `useBridgeQuote` and the provider-neutral `BridgeProgress`, not `useRelayQuote` / `SwapProgressUiState`.
 > - Chains come from `useActiveChains()`.
 > - The header has the Test Mode toggle.
-> - NTT tokens lock the To side.
+> - ~~NTT tokens lock the To side.~~ Removed (see the next note).
 >
 > See `NTT Bridging and Test Mode.md`.
+
+> **Any-token routing and constant estimates (2026-12-14).**
+> - **No locks.** Any From token can go to any To token on another chain. The same token is a bridge, a different token is a cross-chain swap. Picking an NTT token on the From side still pre-fills its peer on the To side, but the To token and chain stay selectable. The router uses NTT only when both sides are the same NTT token; everything else goes to Relay.
+> - **Chain changes keep the token.** Changing a side's chain keeps the same token symbol if that chain has it, and falls back to the native token if not. Picking the other side's chain flips the two sides (`swapSides`).
+> - **Quotes without a wallet.** `useBridgeQuote` quotes with `QUOTE_PLACEHOLDER_ADDRESSES` (`config/estimate_config.ts`) when a wallet is missing. Such a quote is marked `estimateOnly` and is never executed.
+> - **Price-based fallback.** Each fetch also runs `estimateOutput` (`lib/bridge/estimate.ts`): amount × USD price ratio × (1 − fee). Prices come from Relay `/currencies/token/price/v2`. Testnet tokens use `MAINNET_PRICE_REFERENCES`, and tokens with no market use `MANUAL_TOKEN_USD_PRICES`. The same symbol on both sides needs no prices. "You receive" shows `≈ estimate` while loading and when the quote fails. In that case the button reads "No route available" and QuoteSummary shows an amber note with the provider error.
+> - The Redeem-past-transfers panel and 8-decimal trimming apply only on an actual NTT route.
+> - **The From token is always pickable on the To side.** `useCounterpartToken` pins it first in the To list, labelled with the From symbol. It looks in this order:
+>   1. a local token with the same symbol, or one listed in `TOKEN_EQUIVALENTS` (`config/token_info/index.ts`; e.g. SOL is listed as "WSOL" on Base);
+>   2. a Relay currency search hit with the exact symbol;
+>   3. otherwise a **virtual** token (`TokenInfo.virtual`, e.g. SOL on Base Sepolia, where no SOL contract exists). A virtual token has no balance and is never quoted; it only gets the price-based estimate, with a "no token contract" note.
 
 The frontend the user sees and interacts with: the page layout, the bridge card,
 the chain and token pickers, the live quote, and the swap-progress modal. This

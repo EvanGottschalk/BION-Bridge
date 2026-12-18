@@ -13,6 +13,7 @@ export const RELAY_CURRENCIES_PATH = '/currencies/v2';
 export const RELAY_CHAINS_PATH = '/chains';
 export const RELAY_REQUESTS_PATH = '/requests/v2';
 export const RELAY_EXECUTE_PERMITS_PATH = '/execute/permits';
+export const RELAY_TOKEN_PRICE_PATH = '/currencies/token/price/v2';
 
 export const relayAppFeesBalancePath = (wallet: string) => `/app-fees/${wallet}/balances`;
 export const relayAppFeesClaimPath = (wallet: string) => `/app-fees/${wallet}/claim`;

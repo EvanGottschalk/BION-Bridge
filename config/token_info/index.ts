@@ -95,7 +95,41 @@ export const findToken = (
   );
 };
 
-export const getFeaturedTokens = (chain: ActiveChainKey): TokenInfo[] => {
+// The same asset under another symbol on other chains (e.g. SOL is "WSOL" on
+// Base and Ethereum, ETH is "WETH" on Solana). Used to find a token's
+// counterpart when a chain has no token with the exact symbol.
+export const TOKEN_EQUIVALENTS: Record<string, string[]> = {
+  SOL: ['WSOL'],
+  WSOL: ['SOL'],
+  ETH: ['WETH'],
+  WETH: ['ETH'],
+};
+
+// Address prefix for virtual tokens (TokenInfo.virtual).
+export const VIRTUAL_TOKEN_ADDRESS_PREFIX = 'virtual:';
+
+/** Local token with this symbol, or a listed equivalent, on `chain`. */
+export const findLocalCounterpart = (chain: ActiveChainKey, symbol: string): TokenInfo | undefined => {
+  const map = TOKENS_BY_CHAIN[chain];
+  const upper = symbol.toUpperCase();
+  if (map[upper]) return map[upper];
+  for (const alt of TOKEN_EQUIVALENTS[upper] ?? []) {
+    if (map[alt.toUpperCase()]) return map[alt.toUpperCase()];
+  }
+  return undefined;
+};
+
+/** Display-only stand-in for a token that has no contract on `chain`. */
+export const makeVirtualToken = (token: TokenInfo): TokenInfo => ({
+  symbol: token.symbol,
+  name: token.name,
+  logoURI: token.logoURI,
+  decimals: token.decimals,
+  address: `${VIRTUAL_TOKEN_ADDRESS_PREFIX}${token.symbol.toUpperCase()}`,
+  virtual: true,
+});
+
+export const getFeaturedTokens =(chain: ActiveChainKey): TokenInfo[] => {
   const map = TOKENS_BY_CHAIN[chain];
   const featured = FEATURED_TOKENS_BY_CHAIN[chain];
   return featured

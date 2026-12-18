@@ -2,22 +2,50 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { RelayApiError } from '@/lib/relay/client';
-import { loadProvider, QUOTE_TIMINGS, selectProviderId } from '@/lib/bridge/router';
+import { loadProvider, PROVIDER_FEE_BPS, QUOTE_TIMINGS, selectProviderId } from '@/lib/bridge/router';
+import { estimateOutput } from '@/lib/bridge/estimate';
 import {
   BridgeQuoteError,
   type BridgeProviderId,
   type BridgeQuoteState,
   type BridgeRoute,
 } from '@/lib/bridge/types';
-import { SWAP_PROGRESS_COPY } from '@/config/ui_config';
+import { getActiveChain, type ActiveChainKey } from '@/config/active_chains';
+import { QUOTE_PLACEHOLDER_ADDRESSES } from '@/config/estimate_config';
+import { QUOTE_ESTIMATE_COPY, SWAP_PROGRESS_COPY } from '@/config/ui_config';
 
+// `user` is optional: without a wallet the route is quoted with placeholder
+// addresses so "You receive" always shows an amount.
 export type UseBridgeQuoteArgs = Partial<BridgeRoute> & { enabled?: boolean };
 
-const argsReady = (a: UseBridgeQuoteArgs): a is BridgeRoute & { enabled?: boolean } => {
-  if (!a.user || !a.fromChain || !a.toChain || !a.fromToken || !a.toToken) return false;
+type ReadyArgs = Omit<BridgeRoute, 'user'> & { user?: string; enabled?: boolean };
+
+const argsReady = (a: UseBridgeQuoteArgs): a is ReadyArgs => {
+  if (!a.fromChain || !a.toChain || !a.fromToken || !a.toToken) return false;
   if (!a.amount || Number(a.amount) <= 0) return false;
   if (a.fromChain === a.toChain && a.fromToken.address === a.toToken.address) return false;
   return true;
+};
+
+const placeholderFor = (chain: ActiveChainKey): string =>
+  QUOTE_PLACEHOLDER_ADDRESSES[getActiveChain(chain).vmType === 'svm' ? 'svm' : 'evm'];
+
+/** Fills missing wallet addresses with placeholders; flags the quote as display-only if it did. */
+const quotableRoute = (a: ReadyArgs): { route: BridgeRoute; estimateOnly: boolean } => {
+  const crossVm = getActiveChain(a.fromChain).vmType !== getActiveChain(a.toChain).vmType;
+  const user = a.user ?? placeholderFor(a.fromChain);
+  // Same-VM routes default the recipient to `user`, so only cross-VM needs one.
+  const recipient = a.recipient ?? (crossVm ? placeholderFor(a.toChain) : undefined);
+  const route: BridgeRoute = {
+    fromChain: a.fromChain,
+    toChain: a.toChain,
+    fromToken: a.fromToken,
+    toToken: a.toToken,
+    amount: a.amount,
+    user,
+    recipient,
+  };
+  return { route, estimateOnly: !a.user || (crossVm && !a.recipient) };
 };
 
 const errorMessage = (err: unknown): string => {
@@ -28,7 +56,8 @@ const errorMessage = (err: unknown): string => {
 /**
  * Debounced, auto-refreshing quote for whichever provider the router picks.
  * Same lifecycle the Relay-only hook had: abort superseded requests, keep the
- * previous quote visible while refreshing, refresh on a timer.
+ * previous quote visible while refreshing, refresh on a timer. A price-based
+ * estimate runs alongside every fetch and is kept if the quote fails.
  */
 export const useBridgeQuote = (
   args: UseBridgeQuoteArgs
@@ -52,7 +81,7 @@ export const useBridgeQuote = (
   const timings = QUOTE_TIMINGS[providerId];
 
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || !argsReady(args)) {
       lastKey.current = '';
       setState({ kind: 'idle' });
       return;
@@ -82,20 +111,41 @@ export const useBridgeQuote = (
           : { kind: 'loading' }
     );
 
-    const route = args as BridgeRoute;
+    const { route, estimateOnly } = quotableRoute(args);
     const debounce = setTimeout(async () => {
+      const estimatePromise = estimateOutput(route, PROVIDER_FEE_BPS[providerId], ac.signal).catch(
+        () => undefined
+      );
+      void estimatePromise.then((estimate) => {
+        if (ac.signal.aborted || !estimate) return;
+        setState((prev) => (prev.kind === 'loading' ? { ...prev, estimate } : prev));
+      });
       try {
+        // A token with no contract on its chain can't be quoted, only estimated.
+        const virtualSide = route.fromToken.virtual
+          ? { token: route.fromToken, chain: route.fromChain }
+          : route.toToken.virtual
+            ? { token: route.toToken, chain: route.toChain }
+            : undefined;
+        if (virtualSide) {
+          throw new Error(
+            QUOTE_ESTIMATE_COPY.noContract(virtualSide.token.symbol, getActiveChain(virtualSide.chain).displayName)
+          );
+        }
         const provider = await loadProvider(providerId);
         const quote = await provider.quote(route, ac.signal);
         if (ac.signal.aborted) return;
-        setState({ kind: 'ready', quote, fetchedAt: Date.now() });
+        setState({ kind: 'ready', quote: { ...quote, estimateOnly }, fetchedAt: Date.now() });
       } catch (err) {
+        if (ac.signal.aborted) return;
+        const estimate = await estimatePromise;
         if (ac.signal.aborted) return;
         setState((prev) => ({
           kind: 'error',
           message: errorMessage(err),
           code: err instanceof BridgeQuoteError ? err.code : undefined,
           previous: prev.kind === 'ready' ? prev.quote : undefined,
+          estimate,
         }));
       }
     }, timings.debounceMs);

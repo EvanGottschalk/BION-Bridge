@@ -36,8 +36,10 @@ export const formatTokenAmount = (
 
 export const useTokenBalance = (
   chain: ActiveChainKey,
-  token: TokenInfo | null
+  tokenArg: TokenInfo | null
 ): TokenBalanceState => {
+  // A virtual token has no contract on this chain, so there is nothing to read.
+  const token = tokenArg?.virtual ? null : tokenArg;
   const wallet = useWalletForChain(chain);
   const meta = getActiveChain(chain);
   const isEvm = meta.vmType === 'evm';

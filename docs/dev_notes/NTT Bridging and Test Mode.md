@@ -110,6 +110,8 @@ Test Mode uses the same token and chain icons as mainnet (ETH, BASE, SOL, BION).
 
 ## 5. Known caveats
 
+- Relay's testnet API does not support Solana Devnet (`UNSUPPORTED_CHAIN` for chain 901). In Test Mode, any non-NTT route touching Solana Devnet, and NTT token ↔ other token routes, show only a price-based estimate and can't execute. See the 2026-12-14 note in `Bridge UI.md`.
+
 - The Wormhole SDK pins `@wormhole-foundation/sdk-*` to exactly `6.1.4`. Upgrade all `@wormhole-foundation/*` packages together.
 - `sdk-solana` bundles its own `@solana/web3.js`. Don't use `instanceof` on SDK-built transactions.
 - BRDGTST: Solana's inbound limit from Base Sepolia was 0 on 2026-10-18, so Base → Solana is blocked until that limit is raised.
