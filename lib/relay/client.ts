@@ -117,6 +117,27 @@ const TESTNET_API = createRelayApi(true);
 
 export const getRelayApi = (testnet: boolean): RelayApi => (testnet ? TESTNET_API : MAINNET_API);
 
+// Enabled chain ids per network, fetched once per page session. A failed fetch
+// is dropped from the cache so the next call retries.
+const enabledChainIds: Partial<Record<'mainnet' | 'testnet', Promise<Set<number>>>> = {};
+
+/**
+ * Whether Relay's chain list includes `chainId` and it is enabled. Resolves
+ * true if the list can't be fetched, so a network hiccup never blocks a quote.
+ */
+export const isRelayChainSupported = async (testnet: boolean, chainId: number): Promise<boolean> => {
+  const net = testnet ? 'testnet' : 'mainnet';
+  enabledChainIds[net] ??= getRelayApi(testnet)
+    .getChains()
+    .then((r) => new Set(r.chains.filter((c) => !c.disabled).map((c) => c.id)));
+  try {
+    return (await enabledChainIds[net]).has(chainId);
+  } catch {
+    delete enabledChainIds[net];
+    return true;
+  }
+};
+
 /** Mainnet client, kept for callers that are mainnet-only (e.g. fee verification). */
 export const relayApi = MAINNET_API;
 

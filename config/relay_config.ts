@@ -15,6 +15,19 @@ export const RELAY_REQUESTS_PATH = '/requests/v2';
 export const RELAY_EXECUTE_PERMITS_PATH = '/execute/permits';
 export const RELAY_TOKEN_PRICE_PATH = '/currencies/token/price/v2';
 
+// Quote `errorCode`s meaning Relay cannot route this pair at any amount. Other
+// errors (e.g. AMOUNT_TOO_LOW) still get a price-based estimate.
+export const RELAY_UNAVAILABLE_ERROR_CODES: readonly string[] = [
+  'UNSUPPORTED_CHAIN',
+  'UNSUPPORTED_CURRENCY',
+  'UNSUPPORTED_ROUTE',
+  'INVALID_INPUT_CURRENCY',
+  'INVALID_OUTPUT_CURRENCY',
+  'NO_SWAP_ROUTES_FOUND',
+  'ROUTE_TEMPORARILY_RESTRICTED',
+  'CHAIN_DISABLED',
+];
+
 export const relayAppFeesBalancePath = (wallet: string) => `/app-fees/${wallet}/balances`;
 export const relayAppFeesClaimPath = (wallet: string) => `/app-fees/${wallet}/claim`;
 

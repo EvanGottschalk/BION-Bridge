@@ -182,8 +182,14 @@ export const BRIDGE_PROVIDER_COPY = {
 export const QUOTE_ESTIMATE_COPY = {
   approxPrefix: '≈ ',
   noRoute: 'No route can execute this pair right now. "You receive" shows a price-based estimate.',
-  noContract: (symbol: string, chain: string) =>
-    `${symbol} has no token contract on ${chain}, so this pair can only be estimated.`,
+} as const;
+
+// Shown (with no estimate) when no provider can execute the pair at all.
+export const QUOTE_UNAVAILABLE_COPY = {
+  swap: (fromSymbol: string, fromChain: string, toSymbol: string, toChain: string) =>
+    `Swapping ${fromSymbol} on ${fromChain} for ${toSymbol} on ${toChain} is unavailable at this time.`,
+  bridge: (symbol: string, fromChain: string, toChain: string) =>
+    `Bridging ${symbol} from ${fromChain} to ${toChain} is unavailable at this time.`,
 } as const;
 
 export const QUOTE_ROW_LABELS = {

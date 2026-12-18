@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { RelayApiError } from '@/lib/relay/client';
+import { isRelayChainSupported, RelayApiError } from '@/lib/relay/client';
 import { loadProvider, PROVIDER_FEE_BPS, QUOTE_TIMINGS, selectProviderId } from '@/lib/bridge/router';
 import { estimateOutput } from '@/lib/bridge/estimate';
 import {
@@ -12,7 +12,8 @@ import {
 } from '@/lib/bridge/types';
 import { getActiveChain, type ActiveChainKey } from '@/config/active_chains';
 import { QUOTE_PLACEHOLDER_ADDRESSES } from '@/config/estimate_config';
-import { QUOTE_ESTIMATE_COPY, SWAP_PROGRESS_COPY } from '@/config/ui_config';
+import { RELAY_UNAVAILABLE_ERROR_CODES } from '@/config/relay_config';
+import { QUOTE_UNAVAILABLE_COPY, SWAP_PROGRESS_COPY } from '@/config/ui_config';
 
 // `user` is optional: without a wallet the route is quoted with placeholder
 // addresses so "You receive" always shows an amount.
@@ -53,11 +54,53 @@ const errorMessage = (err: unknown): string => {
   return (err as Error)?.message || SWAP_PROGRESS_COPY.unknownError;
 };
 
+const relayErrorCode = (err: RelayApiError): string | undefined => {
+  try {
+    return (JSON.parse(err.body) as { errorCode?: string }).errorCode;
+  } catch {
+    return undefined;
+  }
+};
+
+/** True when no provider can execute the pair at any amount. */
+const isUnavailable = (err: unknown): boolean => {
+  if (err instanceof BridgeQuoteError) return err.code === 'unavailable';
+  if (err instanceof RelayApiError) {
+    const code = relayErrorCode(err);
+    return code !== undefined && RELAY_UNAVAILABLE_ERROR_CODES.includes(code);
+  }
+  return false;
+};
+
+/** False when the route goes through Relay but Relay doesn't list one of its chains. */
+const relayServesRoute = async (providerId: BridgeProviderId, route: BridgeRoute): Promise<boolean> => {
+  if (providerId !== 'relay') return true;
+  const from = getActiveChain(route.fromChain);
+  const to = getActiveChain(route.toChain);
+  const [fromOk, toOk] = await Promise.all([
+    isRelayChainSupported(from.isTestnet, from.relayChainId),
+    isRelayChainSupported(to.isTestnet, to.relayChainId),
+  ]);
+  return fromOk && toOk;
+};
+
+/** "Bridging A from X to Y…" when the symbols match, else "Swapping A on X for B on Y…". */
+const unavailableMessage = (route: BridgeRoute): string => {
+  const fromChain = getActiveChain(route.fromChain).displayName;
+  const toChain = getActiveChain(route.toChain).displayName;
+  const from = route.fromToken.symbol;
+  const to = route.toToken.symbol;
+  return from.toUpperCase() === to.toUpperCase()
+    ? QUOTE_UNAVAILABLE_COPY.bridge(from, fromChain, toChain)
+    : QUOTE_UNAVAILABLE_COPY.swap(from, fromChain, to, toChain);
+};
+
 /**
  * Debounced, auto-refreshing quote for whichever provider the router picks.
  * Same lifecycle the Relay-only hook had: abort superseded requests, keep the
  * previous quote visible while refreshing, refresh on a timer. A price-based
- * estimate runs alongside every fetch and is kept if the quote fails.
+ * estimate runs alongside every fetch and is shown if the quote fails, unless
+ * the pair is unavailable (no provider can execute it), which shows no amount.
  */
 export const useBridgeQuote = (
   args: UseBridgeQuoteArgs
@@ -113,31 +156,30 @@ export const useBridgeQuote = (
 
     const { route, estimateOnly } = quotableRoute(args);
     const debounce = setTimeout(async () => {
+      // A token with no contract on its chain, or a chain Relay doesn't
+      // serve, can never be executed.
+      if (route.fromToken.virtual || route.toToken.virtual || !(await relayServesRoute(providerId, route))) {
+        if (ac.signal.aborted) return;
+        setState({ kind: 'error', message: unavailableMessage(route), code: 'unavailable' });
+        return;
+      }
+      if (ac.signal.aborted) return;
+      // Started alongside the quote, but only shown if the quote fails for a
+      // reason other than the pair being unavailable.
       const estimatePromise = estimateOutput(route, PROVIDER_FEE_BPS[providerId], ac.signal).catch(
         () => undefined
       );
-      void estimatePromise.then((estimate) => {
-        if (ac.signal.aborted || !estimate) return;
-        setState((prev) => (prev.kind === 'loading' ? { ...prev, estimate } : prev));
-      });
       try {
-        // A token with no contract on its chain can't be quoted, only estimated.
-        const virtualSide = route.fromToken.virtual
-          ? { token: route.fromToken, chain: route.fromChain }
-          : route.toToken.virtual
-            ? { token: route.toToken, chain: route.toChain }
-            : undefined;
-        if (virtualSide) {
-          throw new Error(
-            QUOTE_ESTIMATE_COPY.noContract(virtualSide.token.symbol, getActiveChain(virtualSide.chain).displayName)
-          );
-        }
         const provider = await loadProvider(providerId);
         const quote = await provider.quote(route, ac.signal);
         if (ac.signal.aborted) return;
         setState({ kind: 'ready', quote: { ...quote, estimateOnly }, fetchedAt: Date.now() });
       } catch (err) {
         if (ac.signal.aborted) return;
+        if (isUnavailable(err)) {
+          setState({ kind: 'error', message: unavailableMessage(route), code: 'unavailable' });
+          return;
+        }
         const estimate = await estimatePromise;
         if (ac.signal.aborted) return;
         setState((prev) => ({

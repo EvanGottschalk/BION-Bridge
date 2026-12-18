@@ -262,6 +262,10 @@ export function BridgeCard() {
         connectVm: vm,
       };
     };
+    // An unavailable pair can't run with any wallet, so don't ask for one.
+    if (quoteState.kind === 'error' && quoteState.code === 'unavailable') {
+      return { label: BRIDGE_BUTTON_COPY.noRoute, disabled: true, action: 'swap' };
+    }
     if (!originWallet.isConnected) return connectFor(fromChain);
     if (!destWallet.isConnected && getActiveChain(toChain).vmType !== getActiveChain(fromChain).vmType) {
       return connectFor(toChain);
@@ -488,15 +492,15 @@ export function BridgeCard() {
     }
   };
 
-  // Real quote first; while it loads, the previous quote or the price-based
-  // estimate; if it fails, the estimate.
+  // Real quote first; while it loads, the previous quote; if it fails, the
+  // price-based estimate (absent when the pair is unavailable).
   const approx = (estimate?: string) =>
     estimate ? `${QUOTE_ESTIMATE_COPY.approxPrefix}${estimate}` : undefined;
   const outputDisplay =
     quoteState.kind === 'ready'
       ? quoteState.quote.outputAmountFormatted
       : quoteState.kind === 'loading'
-        ? (quoteState.previous?.outputAmountFormatted ?? approx(quoteState.estimate) ?? '0')
+        ? (quoteState.previous?.outputAmountFormatted ?? '0')
         : quoteState.kind === 'error'
           ? (approx(quoteState.estimate) ?? '0')
           : '0';

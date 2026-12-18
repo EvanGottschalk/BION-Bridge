@@ -35,13 +35,14 @@ export type BridgeQuote = {
   raw: unknown; // provider-specific payload consumed by execute()
 };
 
-export type BridgeQuoteErrorCode = 'capacity';
+// 'unavailable': no provider can execute the pair, so no estimate is shown.
+export type BridgeQuoteErrorCode = 'capacity' | 'unavailable';
 
 export type BridgeQuoteState =
   | { kind: 'idle' }
   // `estimate`: price-based output (human units) from lib/bridge/estimate.ts,
-  // shown while the real quote loads or when it fails.
-  | { kind: 'loading'; previous?: BridgeQuote; estimate?: string }
+  // shown when the real quote fails for a reason other than 'unavailable'.
+  | { kind: 'loading'; previous?: BridgeQuote }
   | { kind: 'ready'; quote: BridgeQuote; fetchedAt: number }
   | {
       kind: 'error';
