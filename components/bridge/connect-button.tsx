@@ -95,12 +95,17 @@ function EvmConnectPill() {
   const chains = useActiveChains();
   const fallbackEvmChain = firstOfVm(chains, 'evm');
   const fallbackEvm = fallbackEvmChain.key;
-  // wagmi knows all four EVM chains; "wrong network" means outside this mode's set.
   const isModeChain = (id: number) => chains.some((c) => c.vmType === 'evm' && c.relayChainId === id);
+  // The wallet's current chain never blocks anything: every send calls
+  // switchChain first, and the faucet only needs the address. So there is no
+  // "wrong network" state. A chain outside this mode's set (e.g. Phantom
+  // reporting Ethereum mainnet while Test Mode is on) shows this mode's chain.
+  const displayChainKey = (id: number): ActiveChainKey =>
+    isModeChain(id) ? evmChainKey(id, fallbackEvm) : fallbackEvm;
 
   return (
     <RainbowConnectButton.Custom>
-      {({ account, chain, openConnectModal, openChainModal, mounted }) => {
+      {({ account, chain, openConnectModal, mounted }) => {
         if (!mounted) return null;
         if (!account || !chain) {
           return (
@@ -114,18 +119,7 @@ function EvmConnectPill() {
             </button>
           );
         }
-        if (chain.unsupported || !isModeChain(chain.id)) {
-          return (
-            <button
-              type="button"
-              onClick={openChainModal}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-red-300 border border-red-400/40 hover:border-red-400 transition-colors cursor-pointer"
-            >
-              <span className="hidden sm:inline">Wrong network</span>
-              <span className="sm:hidden">!</span>
-            </button>
-          );
-        }
+        const chainKey = displayChainKey(chain.id);
         return (
           <div ref={anchorRef} className="sm:relative">
             <button
@@ -134,16 +128,13 @@ function EvmConnectPill() {
               aria-expanded={accountOpen}
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium glass-panel text-primary border border-primary/30 hover:border-primary/60 transition-colors cursor-pointer"
             >
-              <ChainIcon
-                chain={getActiveChain(evmChainKey(chain.id, fallbackEvm))}
-                size={ICON_SIZES_PX.walletChain}
-              />
+              <ChainIcon chain={getActiveChain(chainKey)} size={ICON_SIZES_PX.walletChain} />
               <span className="hidden sm:inline">{shorten(account.address)}</span>
             </button>
             <WalletAccountModal
               open={accountOpen}
               address={account.address}
-              chainKey={evmChainKey(chain.id, fallbackEvm)}
+              chainKey={chainKey}
               anchorRef={anchorRef}
               onClose={closeAccount}
               onDisconnect={() => disconnectAsync().catch(() => {})}

@@ -222,9 +222,9 @@ The render prop yields:
 - `mounted` — `false` during SSR; return `null` until true.
 - `account`, `chain` — undefined if disconnected.
 - `chain.unsupported` — true if the wallet is on a chain we didn't include
-  in `wagmiConfig.chains`. We render a "Wrong network" pill that opens the
-  chain-switcher modal.
-- `openConnectModal`, `openChainModal` — opens RainbowKit's dialogs.
+  in `wagmiConfig.chains`. We don't act on it: there is no "Wrong network"
+  pill (removed 2026-12-17), because every send calls `switchChain` first.
+- `openConnectModal` — opens RainbowKit's connect dialog.
 
 When connected, clicking the pill opens our own `WalletAccountModal` (not
 RainbowKit's), so the disconnect/copy UI is consistent with Solana.
@@ -266,9 +266,10 @@ Clipboard write is wrapped in try/catch — browsers without clipboard access
 (insecure context, denied permission) just won't flip the "Copied!" label;
 the modal still works.
 
-For EVM, the `chainKey` passed in is derived from `chain.id` via
-`getActiveChainByRelayId(chain.id)?.key ?? 'ethereum'`, so an EVM wallet
-currently on Base shows the Base native balance, not Ethereum's.
+For EVM, the `chainKey` passed in is the wallet's chain when that chain is in
+the current mode's set, so an EVM wallet currently on Base shows the Base
+native balance, not Ethereum's. Otherwise it is the mode's first EVM chain
+(e.g. Sepolia while Test Mode is on).
 
 ## 9. Common edge cases
 
@@ -277,9 +278,11 @@ currently on Base shows the Base native balance, not Ethereum's.
   in the disconnected state on first paint.
 - **Same chain on both sides** — handled in `BridgeCard`, not in the wallet
   layer; the chain selector swaps when the user picks a duplicate.
-- **`unsupported` EVM chain** — shows "Wrong network" pill that triggers
-  RainbowKit's chain modal. Without this the swap step would just fail with a
-  cryptic provider error.
+- **EVM wallet on another chain** — no warning pill. The pill shows the
+  address as usual, and each send step calls `switchChain`, which asks the
+  wallet to move to the right network. Phantom can report a chain outside the
+  current mode (e.g. Ethereum mainnet) even with its own testnet setting on;
+  this used to show a false "Wrong network".
 - **No wallet installed** — RainbowKit's connect modal links to wallet
   download pages; the Solana modal lists detected adapters. Nothing for us to
   handle.

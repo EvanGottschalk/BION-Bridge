@@ -20,7 +20,7 @@ docs: `Bridge UI.md`, `Cross-chain Swaps and Bridging.md`,
 - **Wallets:**
   - wagmi always registers all four EVM chains (`lib/wallets/evm.ts`), so switching modes never remounts it.
   - The Solana `ConnectionProvider` endpoint follows the mode (`useSolanaEndpoint(testMode)`).
-  - The EVM pill shows "Wrong network" when the wallet is on a chain outside the current mode.
+  - The EVM pill never shows "Wrong network" (removed 2026-12-17). Every send calls `switchChain` first and the faucet only needs the address, so the wallet's current chain doesn't matter. When the wallet is on a chain outside the current mode, the pill shows the mode's first EVM chain. Phantom, for example, can report Ethereum mainnet even with its own testnet setting on.
 - **Relay:** `getRelayApi(testnet)` (`lib/relay/client.ts`) uses `RELAY_API_BASE_TESTNET` for testnet chains. Callers derive `testnet` from `ActiveChain.isTestnet`.
 - **Card behaviour:** flipping the toggle resets `BridgeCard` to `DEFAULT_CHAIN_PAIR_BY_MODE`. The toggle is disabled while a transfer is in flight.
 
