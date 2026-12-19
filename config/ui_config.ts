@@ -56,15 +56,23 @@ export const SITE_ICON = {
   apple: '/site-apple-icon.png',
 } as const;
 
+// `visible` toggles a link in the top menu (desktop and phone); set it to false
+// to hide the link without deleting it.
 // `badge` (optional) shows a small tag above the link (beside it in the phone menu)
 // to highlight something new. Remove it from a link to hide the tag.
-export type NavLink = { label: string; href: string; badge?: string };
+export type NavLink = { label: string; href: string; visible: boolean; badge?: string };
 
 export const NAV_LINKS: readonly NavLink[] = [
-  { label: 'Bridge', href: '/' },
-  { label: 'Faucet', href: FAUCET_ROUTE, badge: 'NEW' },
-  { label: 'Powered by Aphid', href: 'https://aphid.com' },
-  { label: 'BION Token', href: 'https://www.bionfoundation.org/' },
+  { label: 'Bridge', href: '/', visible: true },
+  { label: 'Faucet', href: FAUCET_ROUTE, visible: true, badge: 'NEW' },
+  { label: 'Powered by Aphid', href: 'https://aphid.com', visible: false },
+  { label: 'BION Token', href: 'https://www.bionfoundation.org/', visible: false },
+  {
+    label: 'Need a Wallet?',
+    // Phantom's official page in the Chrome Web Store.
+    href: 'https://chromewebstore.google.com/detail/phantom/bfnaelmomeimhlpmgjnjophhpkkoljpa',
+    visible: true,
+  },
 ];
 
 // Look of the nav `badge` tag. It wiggles briefly once every `wiggleEverySeconds`

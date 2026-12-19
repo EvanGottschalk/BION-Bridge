@@ -48,7 +48,10 @@ BridgeHeader           components/bridge/header.tsx
   radial glows + a scanning line). Pointer events are disabled.
 - **BridgeHeader** is right-aligned on all viewports. It renders the connect
   pills and, on `md+` viewports, the nav links from `NAV_LINKS`
-  (`config/ui_config.ts`). Below `md`, a menu button (`MobileNav`,
+  (`config/ui_config.ts`). Each link has a `visible` flag; only visible links
+  show, on desktop and in the phone menu. Currently visible: Bridge, Faucet,
+  and "Need a Wallet?" (Phantom's Chrome Web Store page). Hidden: "Powered by
+  Aphid" and "BION Token" (the footer still shows both). Below `md`, a menu button (`MobileNav`,
   `components/bridge/mobile-nav.tsx`) after the pills opens the same links in
   a dropdown that spans the header with 16px gutters, like the wallet menu. It
   closes on outside click/tap, Escape, or choosing a link. Its aria labels are

@@ -9,7 +9,7 @@ import { APP_NAME, LOGO_IMAGE, NAV_LINKS } from '@/config/ui_config';
 const isExternal = (href: string) => /^(https?:)?\/\//.test(href) || href.startsWith('mailto:');
 
 export function BridgeHeader() {
-  const links = NAV_LINKS.filter((l) => l.label.trim().length > 0);
+  const links = NAV_LINKS.filter((l) => l.visible && l.label.trim().length > 0);
 
   const logoPadding = {
     paddingLeft: LOGO_IMAGE.paddingLeft,
